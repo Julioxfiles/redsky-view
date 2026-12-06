@@ -1,5 +1,4 @@
 <?php
-
 declare(strict_types=1);
 
 namespace RedSky\View\Rendering;
@@ -10,6 +9,11 @@ class Renderer
 {
     /**
      * Render a view file.
+     *
+     * Supports two layout levels:
+     *
+     * 1. Explicit layout: application/page layout.
+     * 2. Default layout: root document layout.
      */
     public function render(
         string $file,
@@ -26,20 +30,50 @@ class Renderer
             return $content;
         }
 
+        $explicitLayout = $data['layout'] ?? null;
+        $rootLayout = ViewManager::layout();
+
         /*
-         * Layout priority:
-         *
-         * 1. Layout explicitly provided for this render.
-         * 2. Default layout configured in ViewManager.
-         * 3. No layout.
+         * First level:
+         * Apply the explicitly selected layout.
          */
-
-        $layout = $data['layout']
-            ?? ViewManager::layout();
-
-        if (empty($layout)) {
-            return $content;
+        if (! empty($explicitLayout)) {
+            $content = $this->renderLayout(
+                $explicitLayout,
+                $content,
+                $data
+            );
         }
+
+        /*
+         * Second level:
+         * Apply the default root layout.
+         *
+         * Avoid rendering the same layout twice.
+         */
+        if (
+            ! empty($rootLayout)
+            && $rootLayout !== $explicitLayout
+        ) {
+            $content = $this->renderLayout(
+                $rootLayout,
+                $content,
+                $data
+            );
+        }
+
+        return $content;
+    }
+
+
+    /**
+     * Render a layout around existing content.
+     */
+    protected function renderLayout(
+        string $layout,
+        string $content,
+        array $data
+    ): string {
 
         $finder = new Finder(
             ViewManager::path()
@@ -87,34 +121,4 @@ class Renderer
 
         return ob_get_clean();
     }
-
-
-    /*
-    |--------------------------------------------------------------------------
-    | Responsabilidad de esta clase
-    |--------------------------------------------------------------------------
-    |
-    | Esta clase transforma archivos PHP de vistas en HTML.
-    |
-    | Sus responsabilidades son:
-    |
-    | - Ejecutar archivos de vista.
-    | - Pasar datos hacia las vistas.
-    | - Aplicar un layout cuando fue solicitado.
-    | - Entregar al layout:
-    |      - contenido
-    |      - título
-    |      - scripts
-    |      - estilos
-    |
-    | Esta clase NO debe:
-    |
-    | - Tomar decisiones de negocio.
-    | - Elegir qué interfaz mostrar.
-    | - Resolver componentes UI.
-    | - Seleccionar una biblioteca visual.
-    |
-    | Su única responsabilidad es renderizar vistas PHP.
-    |
-    */
 }
