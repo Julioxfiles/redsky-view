@@ -1,13 +1,10 @@
 <?php
-
 declare(strict_types=1);
 
 namespace RedSky\View\Foundation;
 
 use RedSky\View\Rendering\Finder;
 use RedSky\View\Rendering\Renderer;
-use RedSky\View\Foundation\ViewBuilder;
-use RedSky\View\Foundation\ViewManager;
 
 class View
 {
@@ -44,6 +41,27 @@ class View
                 'title'      => $title,
             ],
             $applyLayout
+        );
+    }
+
+
+    /**
+     * Render a partial view without applying layouts.
+     *
+     * @param string $view Partial view name.
+     * @param array $data Data available to the partial.
+     *
+     * @return string Rendered HTML.
+     */
+    public static function partial(
+        string $view,
+        array $data = []
+    ): string {
+
+        return self::make(
+            view: $view,
+            data: $data,
+            applyLayout: false
         );
     }
 
